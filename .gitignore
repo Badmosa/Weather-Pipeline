@@ -6,6 +6,6 @@ __pycache__/
 *.pyc
 weather_dbt/target/
 weather_dbt/logs/
-weather_dbt/.user.yml.gitignore
+weather_dbt/.user.yml
 
 logs/
