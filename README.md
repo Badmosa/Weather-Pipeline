@@ -44,7 +44,7 @@ flowchart LR
 |---|---|---|
 | 1. Ingest | Calls the Open-Meteo APIs for Lagos, London, New York and Tokyo and saves each response as raw JSON | `Ingestion/Fetch_Weather.py`, `Ingestion/Fetch_History.py` |
 | 2. Load | Reads the raw JSON and loads it into DuckDB (`raw_weather` and `raw_weather_history`) | `Transform/load_to_duckdb.py`, `Transform/load_history.py` |
-| 3. Stage | Casts dates to real date types, renames columns with units (`temp_max_c`, `precipitation_mm`) | `weather_dbt/models/staging/` |
+| 3. Stage | Casts dates to real date types, renames columns with units (`temp_max_c`, `precipitation_mm`) and keeps only each city's latest forecast load | `weather_dbt/models/staging/` |
 | 4. Model | Builds a per-city forecast summary and a monthly history table (temperatures, rainfall, rainy days) | `weather_dbt/models/marts/` |
 | 5. Test | Runs 18 data tests across the staging and mart models | `.yml` files, `weather_dbt/tests/` |
 | 6. Serve | Copies three finished tables from DuckDB into a Postgres database running in Docker | `Transform/loading_to_data_base_postgres.py` |
@@ -89,6 +89,8 @@ Weather-Pipeline/
 ├── Analysis/
 │   ├── lagos_rainfall.sql                  # Lagos average rainfall by month
 │   ├── city_monthly_rainfall.sql           # same query for all four cities
+│   ├── city_rainfall_by_month.sql          # average rain by month, one column per city
+│   ├── city_avg_high_by_month.sql          # average daily high by month, one column per city
 │   └── city_rainfall_totals.sql            # total rain and typical high by city
 ├── powerbi/
 │   ├── build_report.md                     # how to build the Power BI visuals
@@ -276,6 +278,8 @@ A rainy day here means 1 mm or more.
 
 The forecast numbers change on every run, since the API returns a fresh 7 days each time.
 
+Forecasts from different days overlap. `raw_weather` keeps every load, while `stg_weather` keeps only the most recent one for each city, so the summary always covers a single 7-day forecast.
+
 ---
 
 ## Data tests
@@ -304,6 +308,7 @@ A dbt test passes when its query returns zero rows. The custom tests work by sel
 - [x] Postgres in Docker, with the marts loaded into it
 - [x] SQL analysis (Lagos rainfall, city comparison)
 - [x] Make the forecast load idempotent
+- [x] Keep only the latest forecast when daily loads overlap
 - [x] Power BI dataset and rainfall visuals on `monthly_city_weather`
 
 ---
